@@ -56,7 +56,7 @@ The current code already contains the phases below. This is a teaching sequence 
 | 5 | Assess name, email, and file evidence in each area | An explicit `found`, `partial`, `ambiguous`, or `absent` result | `shared/form-discovery.ts`, the graph's `assessForm` |
 | 6 | Select an eligible action using built-in or learned phrases, then Jev, then manual selection | A candidate and its selection source, before dispatching a click | `shared/discovery-rules.ts`, `chooseAction`, `browser-discovery-port.ts`, `manualSelection` |
 | 7 | Validate and click one observed action; wait and rescan | One verified navigation cycle | `content/application/scan-snapshot.ts`, `content/application/click-scanned-action.ts`, `sidepanel/browser-discovery-port.ts` |
-| 8 | Repeat with limits, checkpoints, and successful-click learning | A bounded run that stops at a recognized area or an explained failure | `discovery/discovery-graph.ts`, `discovery/guards.ts`, `sidepanel/App.tsx` |
+| 8 | Repeat with limits, checkpoints, and successful-click learning | A bounded run that stops at a recognized area or an explained failure | `discovery/discovery-graph.ts`, `discovery/guards.ts`, `sidepanel/hooks/useSidepanel.ts`, `sidepanel/hooks/useDiscoveryRun.ts` |
 
 For step 1, sketch the graph and read the first acquisition node. Its browser port supplies a small context object or null. Follow that result into the next route before studying DOM traversal, Chrome injection, and React state together.
 
@@ -914,27 +914,29 @@ Cancellation interrupts the pending delay and graph execution. It does not undo 
 
 Read [sidepanel/App.tsx](/Users/filipemendes/Documents/ragnarok/apps/job-extension/src/sidepanel/App.tsx).
 
+`App` calls [useSidepanel.ts](/Users/filipemendes/Documents/ragnarok/apps/job-extension/src/sidepanel/hooks/useSidepanel.ts) and composes components using its `state` and `actions`. The hook owns displayed state, context restoration, manual scanning, and one operation lock. [useDiscoveryRun.ts](/Users/filipemendes/Documents/ragnarok/apps/job-extension/src/sidepanel/hooks/useDiscoveryRun.ts) owns graph execution and reports each streamed session back to the coordinating hook.
+
 ### React state and refs have different purposes
 
 React state holds the latest controls scan, session, captured context, status message, busy display, and trace.
 
-The `run` ref retains the graph instance, thread ID, and AbortController across renders. `operationBusy` blocks overlapping operations immediately, before a React render updates the disabled buttons. `panelOpen` prevents creating a run after asynchronous setup finishes for a closed panel.
+In `useDiscoveryRun`, the `run` ref retains the graph instance, thread ID, and AbortController across renders. `panelOpen` prevents creating a run after asynchronous setup finishes for a closed panel. A React `hasRun` flag lets `useSidepanel` expose `canStopDiscovery` without exposing the runtime ref to components. In `useSidepanel`, `operationBusy` blocks overlapping operations immediately, before a React render updates the disabled buttons.
 
-The mounting effect restores context only when its last URL matches the active tab. Cleanup aborts the run and marks the panel closed.
+The coordinating hook's mounting effect restores context only when its last URL matches the active tab. The runtime hook's cleanup aborts the run and marks the panel closed.
 
 ### Manual scan
 
-`handleScan` acquires the operation lock, aborts any previous graph, clears session/context/trace, and obtains the active tab. It collects context before scanning controls and verifies both observations have the same page URL.
+`scanPage` in `useSidepanel` acquires the operation lock, aborts any previous graph, clears session/context/trace, and obtains the active tab. It collects context before scanning controls and verifies both observations have the same page URL when context was captured. The previous scan remains visible until a replacement succeeds.
 
 It saves captured context or clears the current tab's stored context and renders the text and controls. This operation does not execute the discovery loop or click navigation candidates.
 
 ### Discovery
 
-`handleDiscover` acquires the lock, resets the displayed run, and obtains the active tab ID. It loads learned labels and the graph module concurrently. Stored context is not supplied to the new run.
+`discover` in `useSidepanel` acquires the lock, resets the displayed run, clears the previous scan, and obtains the active tab ID. It delegates to `useDiscoveryRun.start`, which loads learned labels and the graph module concurrently. Stored context is not supplied to the new run.
 
 It creates a fresh graph and `threadId`, supplies a browser port with an AbortSignal, stores the run in the ref, and streams an initial `createDiscoverySession`.
 
-`streamRun` uses `streamMode: "values"` and a recursion limit of 50. Each streamed session updates the React session, captured context, controls scan, message, and trace.
+`streamRun` in the runtime hook uses `streamMode: "values"` and a recursion limit of 50. Each streamed session calls `updateDiscoverySession` in the coordinating hook to update the React session, captured context, controls scan, message, and trace.
 
 `appendDiscoveryTrace` suppresses consecutive identical stage/message entries and retains the latest 50. This trace summarizes session updates, not every internal framework event.
 
@@ -951,7 +953,7 @@ The graph compiles with:
 
 After an uncertain choice, the graph pauses before the manual node. The panel displays eligible candidates through [DiscoveryPanel.tsx](/Users/filipemendes/Documents/ragnarok/apps/job-extension/src/sidepanel/DiscoveryPanel.tsx).
 
-Selecting a candidate calls `handleSelect(index)`. It verifies `isWaitingForManualSelection`, updates the checkpoint with `manualResponse`, and resumes by streaming null with the same thread ID:
+Selecting a candidate calls `useSidepanel.selectAction(index)`, which acquires the shared lock and delegates to the runtime hook. The runtime verifies `isWaitingForManualSelection`, updates the checkpoint with `manualResponse`, and resumes by streaming null with the same thread ID:
 
 ```ts
 await activeRun.graph.updateState(config, {
@@ -962,15 +964,17 @@ await streamRun(activeRun, null);
 
 Null here means resume from the checkpoint. The separate null `manualResponse` means cancel when the manual node executes.
 
-The context pause uses the same mechanism. `handleContextDecision` verifies `isWaitingForContextDecision`, supplies `contextResponse: "retry" | "skip" | null`, and resumes the checkpoint. The guard prevents context controls from answering an action-selection pause.
+The context pause uses the same mechanism. `useSidepanel.decideContext` delegates to the runtime hook, which verifies `isWaitingForContextDecision`, supplies `contextResponse: "retry" | "skip" | null`, and resumes the checkpoint. The guard prevents context controls from answering an action-selection pause. Shared helpers release the operation lock and preserve the existing failure messages for both resume paths.
 
 We deliberately use a static breakpoint in this browser implementation. During implementation, dynamic `interrupt()` failed because the installed browser entry point did not provide its implicit runnable context. Static breakpoints worked in that runtime. Official guidance presents dynamic interrupts for human workflows and static breakpoints primarily for debugging, so this browser workaround should be revisited as review flows become more complex. [LangGraph interrupts](https://docs.langchain.com/oss/javascript/langgraph/interrupts)
 
 ### Rendering
 
-`FieldCard`, `ActionCard`, and `ScanResult` render scan metadata and raw JSON. Nearby labels are visibly identified as plausible. Native select truncation and field/action caps are reported.
+`FieldCard`, `ActionCard`, and `ScanResult` in [components/ScanResult.tsx](/Users/filipemendes/Documents/ragnarok/apps/job-extension/src/sidepanel/components/ScanResult.tsx) render scan metadata and raw JSON. Nearby labels are visibly identified as plausible. Native select truncation and field/action caps are reported.
 
-`DiscoveryPanel` renders the captured string and source URL, context retry/skip/cancel choices, CV evidence, manual action choices, and the trace. It explains that the baseline can include unrelated page text. `getCvCandidateMessage` formats the selected CV candidate separately from JSX.
+`DiscoveryPanel` composes `JobContextDetails`, `ContextDecision`, `ActionSelection`, and `DiscoveryTrace` within the same module. It retains CV and partial-form notices and explains that the baseline can include unrelated page text. `getCvCandidateMessage` formats the selected CV candidate separately from JSX.
+
+[components/SidepanelToolbar.tsx](/Users/filipemendes/Documents/ragnarok/apps/job-extension/src/sidepanel/components/SidepanelToolbar.tsx) renders scan, discovery, and stop controls from explicit props. [components/AccountStatus.tsx](/Users/filipemendes/Documents/ragnarok/apps/job-extension/src/sidepanel/components/AccountStatus.tsx) keeps account fetching, response validation, and focus/tab refresh listeners together.
 
 [sidepanel/styles.css](/Users/filipemendes/Documents/ragnarok/apps/job-extension/src/sidepanel/styles.css) handles wrapping and bounded text/results for the narrow panel. It does not control the employer page.
 
