@@ -28,6 +28,12 @@ export function SiteHeader({ user }: SiteHeaderProps) {
                             >
                                 Documents
                             </Link>
+                            <Link
+                                className="inline-flex min-h-11 items-center rounded-control px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground sm:px-3"
+                                href="/applicant"
+                            >
+                                Applicant
+                            </Link>
                             <SignOutButton />
                         </>
                     ) : (

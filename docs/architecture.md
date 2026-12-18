@@ -224,6 +224,47 @@ Services own transactions that span multiple repositories or workflow steps. Rep
 
 PDF uploads use a two-phase object-storage workflow. The server authenticates the user, validates metadata, generates the object key, persists an `uploading` document, and returns a five-minute presigned PUT URL. The browser sends bytes directly to object storage. A completion action performs an ownership-filtered lookup, verifies content type and byte length through object metadata, and atomically transitions the document to `uploaded`. The signed PUT uses `If-None-Match: *` so the same authorization cannot overwrite a verified object.
 
+## Applicant data persistence
+
+The job-application module's base schema is defined in
+`apps/web/src/server/db/schema/applicants.ts`. The authenticated `/applicant`
+page loads and saves profile facts through a Server Action, profile service,
+and ownership-filtered repository. Document selection, example editing, and
+application tracking are not implemented yet.
+
+`applicant_profile` uses the authenticated user's ID as its primary key, allowing
+at most one profile per user. New saves require explicit first name, last name,
+and application email, independent of authentication details. Existing full names
+remain in `full_name` as a legacy value; new name parts may both be null until the
+user supplies them. The application never guesses a split. Saving confirmed parts
+also updates the legacy value with their joined name. Phone, GitHub/LinkedIn/portfolio URLs,
+location, current job title, and professional experience are optional. Experience
+is a user-supplied count of months; null means unknown and zero means no experience.
+
+`applicant_document` links existing owned documents as CVs or supporting evidence.
+A composite foreign key checks document ownership, using the unique
+`document(user_id, id)` constraint. Multiple CVs are allowed; an optional default is
+limited to one per user and cannot be a supporting document. Deleting a document
+removes its links. PDF suitability and processing eligibility remain service
+checks when the selection workflow is implemented.
+
+`applicant_example` stores complete cover letters or question-answer examples.
+Both require a title and body; question-answer examples also require a question,
+while cover letters have no question. Examples are application content, separate
+from document ingestion. Their selection and any later vector retrieval are
+outside this increment. All three tables belong directly to a user and cascade
+on user deletion.
+
+Complete profiles open as a read-only summary with one Edit profile button.
+Save closes editing after success; Cancel restores saved values. New profiles and
+profiles awaiting explicit name parts open in the form. The existing profile or
+account name is shown for reference, and account email prefills new profiles.
+Zod validates the server input, trims text, requires HTTP/HTTPS
+URLs, and stores blank optional fields as null. Experience accepts whole,
+non-negative months. The save operation atomically creates or updates the user's
+single profile using an upsert. The server supplies ownership from the session;
+the form cannot select another user. Only profile facts cross the client boundary.
+
 ## Phase 4 decisions and implementation order
 
 RabbitMQ replaces the earlier BullMQ/Redis plan. It connects the TypeScript publisher and the Python worker through established messaging clients. Learning message delivery and acknowledgements is an explicit project goal. The trade-off is more application work for retry delays, attempt limits, and failure handling than BullMQ supplies through job options.

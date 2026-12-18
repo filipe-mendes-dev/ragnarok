@@ -33,7 +33,9 @@ export const applicantProfile = pgTable(
         userId: text("user_id")
             .primaryKey()
             .references(() => user.id, { onDelete: "cascade" }),
-        fullName: text("full_name").notNull(),
+        legacyFullName: text("full_name").notNull(),
+        firstName: text("first_name"),
+        lastName: text("last_name"),
         applicationEmail: text("application_email").notNull(),
         phone: text("phone"),
         githubUrl: text("github_url"),
@@ -52,7 +54,16 @@ export const applicantProfile = pgTable(
             .notNull(),
     },
     (table) => [
-        check("applicant_profile_full_name_not_blank", sql`${table.fullName} ~ '[^[:space:]]'`),
+        check("applicant_profile_full_name_not_blank", sql`${table.legacyFullName} ~ '[^[:space:]]'`),
+        check(
+            "applicant_profile_name_parts_valid",
+            sql`(
+                ${table.firstName} IS NULL AND ${table.lastName} IS NULL
+            ) OR (
+                ${table.firstName} IS NOT NULL AND ${table.firstName} ~ '[^[:space:]]'
+                AND ${table.lastName} IS NOT NULL AND ${table.lastName} ~ '[^[:space:]]'
+            )`,
+        ),
         check("applicant_profile_email_not_blank", sql`${table.applicationEmail} ~ '[^[:space:]]'`),
         check(
             "applicant_profile_experience_nonnegative",

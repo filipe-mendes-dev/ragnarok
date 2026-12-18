@@ -99,6 +99,13 @@
       "when": 1791039743078,
       "tag": "0013_add-applicant-data",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1791309604833,
+      "tag": "0014_add-applicant-name-parts",
+      "breakpoints": true
     }
   ]
 }
