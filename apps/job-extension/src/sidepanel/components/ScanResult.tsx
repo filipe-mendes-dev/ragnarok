@@ -21,11 +21,14 @@ function FieldCard({ field }: FieldCardProps): ReactElement {
       <dl>
         <dt>Control</dt><dd>{field.inputType ? `${field.control}: ${field.inputType}` : field.control}</dd>
         <dt>Form</dt><dd>{field.formIndex === null ? "Outside a form" : `Form ${field.formIndex + 1}`}</dd>
+        {field.labelSource && <><dt>Label source</dt><dd>{field.labelSource}</dd></>}
+        {field.description && <><dt>Description</dt><dd>{field.description}</dd></>}
         {field.groupLabel && <><dt>Group</dt><dd>{field.groupLabel}</dd></>}
         {field.name && <><dt>Name</dt><dd>{field.name}</dd></>}
         {field.id && <><dt>ID</dt><dd>{field.id}</dd></>}
         {field.placeholder && <><dt>Placeholder</dt><dd>{field.placeholder}</dd></>}
-        <dt>Required</dt><dd>{field.required ? "Yes" : "No"}</dd>
+        <dt>{field.inputType === "radio" ? "Group required" : "Required"}</dt>
+        <dd>{field.required ? "Yes" : "Not detected"}{field.requiredSource && ` (${field.requiredSource})`}</dd>
         <dt>Disabled</dt><dd>{field.disabled ? "Yes" : "No"}</dd>
       </dl>
       {field.options && (

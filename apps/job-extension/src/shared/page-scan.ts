@@ -12,8 +12,10 @@ export interface ApplicationField {
   control: "input" | "select" | "textarea" | "combobox";
   inputType: string | null;
   label: string | null;
-  labelSource: "aria-labelledby" | "aria-label" | "html-label" | "upload-trigger" | "nearby" | null;
+  labelSource: "aria-labelledby" | "aria-label" | "html-label" | "upload-trigger" | "container-label" | "heading" | "nearby" | null;
   groupLabel: string | null;
+  description?: string | null;
+  requiredSource?: "native" | "aria" | "label-marker" | "css-marker" | null;
   name: string | null;
   id: string | null;
   placeholder: string | null;
@@ -65,7 +67,7 @@ function isFieldControl(value: unknown): value is ApplicationField["control"] {
 function isLabelSource(value: unknown): value is ApplicationField["labelSource"] {
   if (value === null) return true;
   if (typeof value !== "string") return false;
-  return ["aria-labelledby", "aria-label", "html-label", "upload-trigger", "nearby"].includes(value);
+  return ["aria-labelledby", "aria-label", "html-label", "upload-trigger", "container-label", "heading", "nearby"].includes(value);
 }
 
 function hasValidFieldIdentity(value: Record<string, unknown>): boolean {
@@ -80,6 +82,7 @@ function hasValidFieldIdentity(value: Record<string, unknown>): boolean {
 function hasValidFieldLabels(value: Record<string, unknown>): boolean {
   if (!isNullableString(value.label)) return false;
   if (!isLabelSource(value.labelSource)) return false;
+  if (value.description !== undefined && !isNullableString(value.description)) return false;
   if (!isNullableString(value.groupLabel)) return false;
   if (!isNullableString(value.placeholder)) return false;
   return true;
@@ -89,6 +92,11 @@ function hasValidControlMetadata(value: Record<string, unknown>): boolean {
   if (!isNullableString(value.inputType)) return false;
   if (!isNullableString(value.autocomplete)) return false;
   if (typeof value.required !== "boolean") return false;
+  const source = value.requiredSource;
+  if (source !== undefined) {
+    if (source !== null && (typeof source !== "string" || !["native", "aria", "label-marker", "css-marker"].includes(source))) return false;
+    if (value.required !== (source !== null)) return false;
+  }
   if (typeof value.disabled !== "boolean") return false;
   return true;
 }

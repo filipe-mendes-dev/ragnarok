@@ -389,13 +389,16 @@ Custom popup choices are not currently opened or inventoried. Native select opti
 | 2 | `aria-label` | An explicit accessible label |
 | 3 | Native HTML labels | `<label for="email">Email</label>` |
 | 4 | Visible upload trigger | A button associated with a file input |
-| 5 | Nearby text | A short sibling heading beside an isolated control |
+| 5 | Container label or heading | A single visible title in an isolated field container |
+| 6 | Nearby text | A short sibling beside an isolated control |
 
-`resolveFieldLabel` returns both text and source. The second loop in `scanFields` assigns them and obtains the nearest fieldset's direct legend as `groupLabel`.
+`resolveFieldLabel` returns both text and source. The second loop also records a separate description from `aria-describedby` or adjacent helper text. Group questions come from a legend or ARIA group name. For radio buttons, an isolated set of options can also share a direct label or heading. Each option retains its own label.
 
 Nearby resolution is bounded to two ancestor levels. It stops at forms, body/html, or a container with more than one detected field. Interactive siblings and siblings containing controls are rejected. It searches preceding siblings; checkbox and radio fields can also use following siblings. The candidate text must be at most 120 characters.
 
-An existing visible upload trigger with empty text returns an empty label result. Nearby text does not replace it. This preserves the stronger structural association rather than assigning an unrelated nearby heading.
+An isolated upload heading can clarify an empty or generic file trigger. An empty trigger still blocks free-form nearby text.
+
+`requiredSource` distinguishes native and ARIA requirements from visible label or CSS asterisks. Radio requirements apply to the choice as a whole. A missing signal leaves the requirement unconfirmed.
 
 ## 6. Grouping and form proof
 
