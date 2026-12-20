@@ -262,7 +262,11 @@ function resolveGroup(element: HTMLElement, detected: DetectedField[]): GroupEvi
   const ariaLabel = group && (getAriaLabelledBy(group) ?? cleanText(group.getAttribute("aria-label")));
   const explicit = cleanText(legend?.textContent ?? null) ?? ariaLabel;
   if (!(element instanceof HTMLInputElement) || element.type !== "radio") {
-    return { label: explicit, requiredSource: null };
+    // A group requirement cannot identify an individual upload when several controls share it.
+    const requiredUpload = element.matches('input[type="file"]') &&
+      group?.getAttribute("aria-required") === "true" &&
+      group.querySelectorAll(CONTROL_SELECTOR).length === 1;
+    return { label: explicit, requiredSource: requiredUpload ? "aria" : null };
   }
 
   const peers = detected.filter(({ element: other }) =>
