@@ -5,6 +5,21 @@
 - Read `docs/product-requirements.md` and `docs/architecture.md` before architectural changes.
 - Keep V1 within the agreed two-week scope. Do not add deferred technologies without a demonstrated requirement.
 - Do not modify unrelated behavior. Explain any necessary scope expansion before implementing it.
+- Keep documentation-only requests limited to documentation. Do not install packages or change application behavior.
+- Update affected docs when agreed requirements change. Resolve conflicting requirements before implementing dependent behavior.
+
+## Context by task
+
+- When starting a phase, check `docs/product-requirements.md` and the relevant section of `docs/roadmap.md`. Consult `docs/todo.md` for deferred work.
+- For extension work, start with `apps/job-extension/README.md` and the relevant guide in `docs/`. Use actual scan results to justify new detection rules.
+- Apply `repository-service-boundaries` when changing repositories, services, or transactions. Apply `db-service-test-patterns` when writing or reviewing persistence-backed service tests.
+
+## Git
+
+- Name branches `<purpose>/<short-kebab-case-description>`. Use `feature/` for new features, `fix/` for bug fixes, or another prefix that matches the work, such as `docs/`, `refactor/`, `test/`, or `chore/`. Never include `codex` anywhere in a branch name, regardless of case.
+- Keep each branch focused on one reviewable outcome. Related fixes can share a branch.
+- Use Conventional Commits. Do not commit unless explicitly requested.
+- Never commit secrets, `.env` files, uploaded documents, database volumes, or private evaluation data.
 
 ## Incremental implementation
 
@@ -47,11 +62,10 @@
 
 - Add dependencies only when they solve a current requirement.
 - Keep each application's unit and integration tests under its own `tests/unit` and `tests/integration`, mirroring its `src` path.
-- During iterative development, do not add, update, or run tests unless the user requests them. Leave existing tests untouched and defer test adaptation while the implementation is changing.
-- Verify iterative changes with application TypeScript checking and the relevant build. Avoid `npm run check` when it also runs tests that the user asked to defer.
-- When the user requests validation of a settled implementation, add or adapt focused tests for business rules, authorization boundaries, retrieval behavior, and failure handling.
-- Never commit secrets, `.env` files, uploaded documents, database volumes, or private evaluation data.
-- Use Conventional Commit prefixes. Do not commit unless explicitly requested.
+- Only read, add, modify, or run tests when the user explicitly requests that work. Historical plans and general requests for validation do not authorize test work.
+- Inspect aggregate scripts before running them. For application changes, run the relevant typecheck and build. Skip scripts that run tests unless the user requested those tests.
+- When requested, focus tests on working behavior and concrete risks such as authorization, retrieval accuracy, and failure handling.
+- Report failed, skipped, or unavailable checks. Mark a phase complete only when its acceptance criteria pass.
 - No emoji in code comments.
 
 ### Database migrations
@@ -61,7 +75,7 @@
 - Review generated SQL for intended constraints, destructive operations, and unexpected schema changes before applying or committing it.
 - Do not inspect generated snapshot JSON unless migration generation or schema history requires debugging.
 - Add custom data-migration SQL only when required, call it out explicitly, and keep Drizzle metadata generator-owned.
-- Verify committed migrations against a fresh Testcontainers database.
+- When migration tests are requested, verify committed migrations against a fresh Testcontainers database.
 
 ### Database integration tests
 
@@ -83,7 +97,7 @@
 ## Communication
 
 - Respond in English unless Portuguese is explicitly requested.
-- Report changes file by file with the reason and verification performed.
+- Explain the scope before each increment. Afterward, report changes file by file with the reason and verification performed.
 - For both TypeScript and Python, briefly explain new implementation decisions and non-obvious logic. Justify each new dependency, abstraction, or mechanism; do not repeat explanations for familiar or unchanged behavior.
 - Before changing Python, read `apps/ingestion-worker/AGENTS.md`. Short explanations replace exhaustive line-by-line walkthroughs unless requested.
 
