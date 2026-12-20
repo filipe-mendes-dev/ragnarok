@@ -1,7 +1,7 @@
 import { MAX_JOB_DESCRIPTION_LENGTH } from "../shared/job-context";
 import { isVisible } from "./dom";
 
-const DESCRIPTION_SELECTOR = '[data-job-description], [itemprop="description"], #job-description, .job-description, .ashby-job-posting-description, [data-testid="job-description"]';
+const DESCRIPTION_SELECTOR = '[data-job-description], [itemprop="description"], #job-description, .job-description, .job__description, .ashby-job-posting-description, [data-testid="job-description"]';
 const EXCLUDED_TEXT = 'script, style, template, nav, body > header, footer, input, textarea, select, button, [role="navigation"], [role="textbox"], [role="combobox"], [contenteditable]:not([contenteditable="false"])';
 const TEXT_BOUNDARY = "p, li, div, section, article, h1, h2, h3, h4, h5, h6, br";
 
