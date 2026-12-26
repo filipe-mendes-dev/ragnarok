@@ -1,6 +1,6 @@
 # RAGnarok Implementation Roadmap
 
-Last updated: 2026-09-27
+Last updated: 2026-12-26
 
 ## Working rule
 
@@ -14,7 +14,7 @@ status here and record new agreed follow-ups there.
 Target: Day 1
 
 - [x] Initialize Git with `main` as the default branch.
-- [x] Scaffold Next.js App Router with strict TypeScript, npm, Tailwind, ESLint, and `src/`.
+- [x] Scaffold Next.js App Router with strict TypeScript, npm, Tailwind, ESLint, and `apps/web/src/`.
 - [x] Add canonical `lint`, `typecheck`, `test`, `check`, and `build` scripts.
 - [x] Add semantic CSS variables and mobile-first base styles.
 - [x] Add Vitest; defer Playwright configuration until the first user flow exists.
@@ -84,7 +84,7 @@ Work through the following steps in order. RabbitMQ replaces the original BullMQ
 
 - [x] Define and unit-test a minimal versioned ingestion message input in `ingestion-input.ts`.
 - [x] Establish a baseline of 1,000 Unicode code points and 150 target overlap; sample PDF chunks reviewed. Retrieval-based tuning remains in the backlog.
-- [x] Generate and inspect `worker/uv.lock` with uv; confirm the installed LangChain splitter version.
+- [x] Generate and inspect `apps/ingestion-worker/uv.lock` with uv; confirm the installed LangChain splitter version.
 - [x] Verify the Python LangChain chunker, sample, and 10 unittest tests against installed dependencies.
 - [x] Install pytest and verify the existing suite under the configured runner.
 - [x] Add the chunk/configuration schema and generated migration; verify constraints against a fresh Testcontainers database.
@@ -242,3 +242,25 @@ Stop adding features when the deployed application supports private asynchronous
 - Evaluate per-user chunking settings before adding alternative active chunk sets.
 
 These exercises do not block Phase 4 or expand the V1 release gate.
+
+## Job applications after discovery
+
+This work runs separately from the document-chat V1 phases. The extension can
+capture job text, navigate to an application and identify controls. The web app
+can save an applicant profile. Discovery stops before attaching files, entering
+answers or submitting. See the [live scan results](../apps/job-extension/README.md#live-scanner-checkpoint)
+and [follow-up criteria](todo.md#job-extension-inspection-and-human-led-workflow).
+
+Start each branch from the integrated work it needs. Keep one reviewable outcome per branch.
+
+| Order | Branch | Completion criterion |
+| --- | --- | --- |
+| 1 | `feature/applicant-documents` | In Applicant, upload and list CVs and supporting documents and select a default CV. Reuse private storage and ingestion. Keep application files out of general chat retrieval unless explicitly selected. |
+| 2 | `feature/cv-extraction` | Propose profile values from a processed CV. Show the source and let the applicant correct or reject changes before saving. Keep manual entry available. |
+| 3 | `feature/application-answer-planning` | Show a read-only list of proposed answers with sources. Flag missing or conflicting facts and ask about sensitive eligibility questions. Leave the page untouched. |
+| 4 | `feature/supervised-form-filling` | Recheck the target, attach the chosen CV, rescan after site autofill and apply approved answers without overwriting existing values. Stop for review before submission. |
+| 5 | `feature/application-answer-retrieval` | Prefer approved saved examples, then evidence from documents the applicant selected. Draft only on request and show sources for review. |
+
+Defer `feature/shadow-dom-support` until the supervised workflow works on regular
+forms, or revisit earlier if shadow roots repeatedly block priority employers.
+Job search and autonomous submission are separate future decisions.
