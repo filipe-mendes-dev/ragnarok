@@ -349,23 +349,22 @@ These simplified examples are reading aids, not replacements for the current pro
 
 ### Field eligibility
 
-[content/application/scan-fields.ts](/Users/filipemendes/Documents/ragnarok/apps/job-extension/src/content/application/scan-fields.ts) queries native inputs, selects, textareas, ARIA comboboxes, and listbox-opening buttons.
+[content/application/scan-fields.ts](/Users/filipemendes/Documents/ragnarok/apps/job-extension/src/content/application/scan-fields.ts) queries native inputs, selects, textareas, ARIA comboboxes, radios and checkboxes, and listbox-opening buttons.
 
 Its loop reads as a list of rejection rules:
 
 ```ts
 if (!(element instanceof HTMLElement)) continue;
 if (isUnsupportedInput(element)) continue;
-if (!isSupportedField(element)) continue;
-if (isNestedComboboxField(element)) continue;
+if (element.parentElement?.closest('[role="combobox"], [role="radio"], [role="checkbox"]')) continue;
 if (!isInspectableField(element)) continue;
 ```
 
-Hidden inputs and button-like input types are excluded as fields. A nested input inside an ARIA combobox is excluded as a separate field to avoid representing the same logical control twice.
+Hidden inputs and button-like input types are excluded as fields. The scanner records an ARIA choice or combobox once and uses its nested input for metadata. When a radio references an external question and an internal option through `aria-labelledby`, they become `groupLabel` and `label` respectively.
 
 An invisible file input can be included when it has a visible upload trigger. Many websites hide the browser's file control behind their own button, so visibility of the input alone would miss the CV control.
 
-`getFieldControl` resolves the control category in priority order. A native input with `role="combobox"` becomes a combobox. For a container combobox, `findComboboxInput` can obtain metadata from its inner non-hidden input.
+`getFieldControl` resolves the control category in priority order. A native input with `role="combobox"` becomes a combobox. For a container combobox, `findInnerInput` can obtain metadata from its inner non-hidden input.
 
 `makeField` captures names, identifiers, placeholder, autocomplete, required state, and disabled state. It captures up to 50 native select options, with `optionCount` recording the full count. At most 200 supported fields are returned; discovering another sets `truncated`.
 
@@ -375,7 +374,7 @@ The scanner does not read applicant text input values or file bytes. Native sele
 
 A combobox is a value-entry control with an associated popup for selecting a value. It may allow typing or only selection. A searchable country selector is a common example. [W3C combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)
 
-Our scanner uses `role="combobox"` and `button[aria-haspopup="listbox"]` as detection signals. The latter is a heuristic for a custom selection control, not proof that the website implements a complete accessible combobox.
+Our scanner uses `role="combobox"` and `button[aria-haspopup="listbox"]` as detection signals. It also recognizes a form button with `aria-haspopup="menu"` when it declares `aria-required`, `aria-controls` and `aria-labelledby`. The field and action scanners share this rule so a menu field does not become a navigation candidate.
 
 Custom popup choices are not currently opened or inventoried. Native select options are. Detecting a combobox therefore does not mean we already know how to fill it.
 
@@ -394,7 +393,7 @@ Custom popup choices are not currently opened or inventoried. Native select opti
 
 `resolveFieldLabel` returns both text and source. The second loop also records a separate description from `aria-describedby` or adjacent helper text. Group questions come from a legend or ARIA group name. For radio buttons, an isolated set of options can also share a direct label or heading. Each option retains its own label.
 
-Nearby resolution is bounded to two ancestor levels. It stops at forms, body/html, or a container with more than one detected field. Interactive siblings and siblings containing controls are rejected. It searches preceding siblings; checkbox and radio fields can also use following siblings. The candidate text must be at most 120 characters.
+Wrapping labels can contain dropdown options and validation messages. The scanner prefers title text outside the control wrapper. Nearby resolution stops at forms, body/html, or a container with more than one detected field. It normally checks two ancestor levels and up to 120 characters. For native selects it checks up to three levels and accepts a preceding static element of up to 500 characters to accommodate long policy questions.
 
 An isolated upload heading can clarify an empty or generic file trigger. An empty trigger still blocks free-form nearby text.
 
@@ -423,9 +422,9 @@ Name evidence requires an enabled native text input with name/given-name autocom
 
 ### CV selection is a separate decision
 
-`findCvUpload` excludes files explicitly described as cover letters, certificates, or portfolios. It then prefers:
+`findCvUpload` keeps autofill controls in the scan but excludes them from attachment candidates along with cover letters, certificates and portfolios. It then prefers:
 
-1. A resume-labelled upload that also mentions autofill.
+1. A required resume-labelled attachment.
 2. Another resume-labelled upload.
 3. The first remaining file.
 

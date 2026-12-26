@@ -1,5 +1,5 @@
 import type { ApplicationAction } from "../../shared/page-scan";
-import { cleanText, getAriaLabelledBy, getFormIndex, isVisible } from "../dom";
+import { cleanText, FORM_MENU_SELECTOR, getAriaLabelledBy, getFormIndex, isVisible } from "../dom";
 
 const MAX_ACTIONS = 100;
 const ACTION_SELECTOR = 'button, input[type="button"], input[type="submit"], input[type="reset"], input[type="image"], a[href], [role="button"], [role="tab"]';
@@ -43,7 +43,7 @@ export function scanActions(formIndices: Map<HTMLFormElement, number>): ActionSc
 }
 
 function isFieldLikeAction(element: HTMLElement): boolean {
-  return element.matches('[role="combobox"], [aria-haspopup="listbox"]');
+  return element.matches(FORM_MENU_SELECTOR) || element.matches('[role="combobox"], [role="checkbox"], [role="radio"], [aria-haspopup="listbox"]');
 }
 
 function isNestedAction(element: HTMLElement): boolean {

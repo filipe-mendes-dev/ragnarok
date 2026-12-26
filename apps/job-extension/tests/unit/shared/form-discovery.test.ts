@@ -16,11 +16,23 @@ describe("assessApplicationForm", () => {
     expect(assessApplicationForm({ ...scan, fields: scan.fields.map((field) => ({ ...field, areaKey: null })) }).outcome).toBe("absent");
   });
 
-  it("prefers resume autofill over attachment and excludes cover letters from CV fallback", () => {
+  it("prefers the resume attachment over autofill and unrelated uploads", () => {
     const scan = makeFormScan({ fields: [makeField({ label: "First name" }), makeField({ index: 1, inputType: "email" }),
       makeField({ index: 2, inputType: "file", label: "Cover letter" }), makeField({ index: 3, inputType: "file", label: "Resume attachment" }),
       makeField({ index: 4, inputType: "file", label: "Upload résumé to autofill" }), makeField({ index: 5, inputType: "file", label: "Certificates" })] });
-    expect(assessApplicationForm(scan)).toMatchObject({ outcome: "found", fileIndices: [2, 3, 4, 5], cvIndex: 4, cvEvidence: "label" });
+    expect(assessApplicationForm(scan)).toMatchObject({ outcome: "found", fileIndices: [2, 3, 4, 5], cvIndex: 3, cvEvidence: "label" });
+  });
+
+  it("leaves the CV target unset for an autofill-only upload", () => {
+    const scan = makeFormScan();
+    scan.fields[2] = makeField({ index: 2, inputType: "file", label: "Autofill with resume" });
+    expect(assessApplicationForm(scan)).toMatchObject({ outcome: "found", cvIndex: null });
+  });
+
+  it("prefers a required CV over an earlier optional resume", () => {
+    const scan = makeFormScan();
+    scan.fields.push(makeField({ index: 3, inputType: "file", label: "CV", required: true }));
+    expect(assessApplicationForm(scan)).toMatchObject({ cvIndex: 3, cvEvidence: "label" });
   });
 
   it("finds the form even if its only upload is labelled cover letter", () => {

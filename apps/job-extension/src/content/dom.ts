@@ -1,5 +1,8 @@
 const MAX_TEXT_LENGTH = 200;
 
+// Keep ordinary navigation menus in the action inventory.
+export const FORM_MENU_SELECTOR = 'form button[aria-haspopup="menu"][aria-controls][aria-labelledby][aria-required]';
+
 export function cleanText(value: string | null): string | null {
   const cleaned = value?.replace(/\s+/g, " ").trim().slice(0, MAX_TEXT_LENGTH);
   return cleaned || null;
@@ -36,7 +39,21 @@ export function getVisibleUploadTrigger(element: HTMLInputElement): HTMLElement 
   if (label) return label;
   const parent = element.closest<HTMLElement>('button, [role="button"]');
   if (parent && isVisible(parent)) return parent;
-  if (!element.id) return null;
-  return Array.from(document.querySelectorAll<HTMLElement>("[aria-controls]")).find((candidate) =>
-    candidate.getAttribute("aria-controls")?.split(/\s+/).includes(element.id) && isVisible(candidate)) ?? null;
+  if (element.id) {
+    const trigger = Array.from(document.querySelectorAll<HTMLElement>("[aria-controls]")).find((candidate) =>
+      candidate.getAttribute("aria-controls")?.split(/\s+/).includes(element.id) && isVisible(candidate));
+    if (trigger) return trigger;
+  }
+
+  // A separate upload link is only useful when both ends are unique within the form.
+  const form = element.form;
+  if (!form || isVisible(element) || element.disabled) return null;
+  const files = Array.from(form.elements).filter((control) => control instanceof HTMLInputElement && control.type === "file");
+  if (files.length !== 1) return null;
+  const links = Array.from(form.querySelectorAll<HTMLAnchorElement>('a[href="#"]:not([aria-controls], [aria-disabled="true"], [download])'))
+    .filter((link) => {
+      const text = (link.innerText ?? link.textContent ?? "").trim();
+      return isVisible(link) && /^(?:upload|attach|choose|select|add)\b.*\b(?:file|document|resume|cv)\b/i.test(text);
+    });
+  return links.length === 1 ? links[0] ?? null : null;
 }

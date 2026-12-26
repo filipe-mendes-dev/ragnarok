@@ -105,9 +105,9 @@ function hasAutofillLabel(field: ApplicationField): boolean {
 }
 
 function findCvUpload(files: ApplicationField[]): ApplicationField | null {
-  const eligible = files.filter((field) => !isNonCvUpload(field));
+  const eligible = files.filter((field) => !isNonCvUpload(field) && !hasAutofillLabel(field));
   const resumeUploads = eligible.filter(hasResumeLabel);
-  return resumeUploads.find(hasAutofillLabel) ?? resumeUploads[0] ?? eligible[0] ?? null;
+  return resumeUploads.find((field) => field.required) ?? resumeUploads[0] ?? eligible[0] ?? null;
 }
 
 function groupFieldsByArea(fields: ApplicationField[]): Map<string, ApplicationField[]> {

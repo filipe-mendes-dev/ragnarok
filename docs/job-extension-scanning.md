@@ -31,7 +31,7 @@ The injected [entry.ts](/Users/filipemendes/Documents/ragnarok/apps/job-extensio
 
 Open [scan-fields.ts](/Users/filipemendes/Documents/ragnarok/apps/job-extension/src/content/application/scan-fields.ts). Its public function shows three steps directly:
 
-1. Query `FIELD_SELECTOR`, skip unsupported controls, and collect each element with its metadata.
+1. Query `CONTROL_SELECTOR`, skip unsupported controls, and collect each element with its metadata.
 2. Resolve the collected fields' labels and fieldset legends.
 3. Assign an area key, then return the metadata without the DOM elements.
 
@@ -39,7 +39,17 @@ The named helpers below that function implement these operations. You can read t
 
 The collection guards preserve existing behavior: skip hidden/button/submit/reset/image inputs, skip duplicate inputs inside a combobox, and skip invisible controls. A hidden file input remains inspectable when an associated upload trigger is visible. There is still a 200-field limit, and native select options remain bounded to 50.
 
-Label priority remains `aria-labelledby` → `aria-label` → native HTML label → upload trigger → short nearby text. Nearby text is bounded to an isolated control and two parent levels. These rules protect the existing scanner's label evidence; this increment adds no new matching heuristics.
+When an upload has no explicit trigger association, the scanner checks its nearest labelled fieldset or ARIA group. It accepts a single file control paired with one visible, enabled upload button. It never clicks the button or reads file contents.
+
+For a hidden file input, a form with exactly one file control and one visible upload link targeting `#` can also establish a match. The link text must identify a file, document, resume or CV. This is inspection evidence only.
+
+Some checkbox questions point to a hidden answer field beside the options. The scanner follows the label target without reading its value. It requires a single question in a checkbox-only container. A required marker applies to the group for multiple choices or to the individual checkbox for a single choice.
+
+A required marker on a legend or a heading referenced by `aria-labelledby` can apply to an isolated upload or a group of text inputs such as first and last name. Mixed groups do not pass this marker to every field. The scanner records the source so reviewers can distinguish inferred requirements from native ones.
+
+The scanner separates required markers from question text. For checkbox sets, `groupRequiredSource` identifies a marked legend without making each option mandatory. For a single upload, the scanner also checks a nearby heading that matches its label, including CSS-generated asterisks.
+
+The scanner prioritizes explicit ARIA and HTML labels. Nearby text must belong to an isolated control. Native selects can use a longer question up to three parent levels away. See the [label resolution rules](job-extension-tutorial.md#label-resolution) for the current limits and fallbacks.
 
 Labels come before grouping because grouping outside a native form uses name/email/file evidence. Fresh metadata is mutated while assembling this one observation. The completed observation is then treated as input by the graph, whose nodes return new session objects.
 
@@ -80,7 +90,9 @@ For example, name and email without an upload produce a partial assessment conta
 
 Name/email expression matching remains unchanged. File proof remains based on input type. The rule does not require those controls to carry the HTML `required` attribute.
 
-CV selection also remains unchanged: exclude explicitly labelled cover letters, certificates, and portfolios; prefer a resume upload mentioning autofill, then another labelled resume, then the first remaining upload. There is no two-upload cap. This selects a candidate for a later phase; it does not upload a CV or invoke autofill.
+For an isolated drop zone, the scanner checks the visible title immediately before the upload button for a required marker. A title such as “Resume” can identify a target whose button only describes how to drag or browse for a file.
+
+CV selection excludes autofill controls, cover letters, certificates and portfolios. It prefers a required resume attachment, then another resume attachment, then the first eligible upload. The scanner records all file controls and never invokes an upload.
 
 ## 5. Follow the assessment back into the graph
 

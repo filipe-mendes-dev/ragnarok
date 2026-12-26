@@ -16,6 +16,7 @@ export interface ApplicationField {
   groupLabel: string | null;
   description?: string | null;
   requiredSource?: "native" | "aria" | "label-marker" | "css-marker" | null;
+  groupRequiredSource?: "label-marker" | "css-marker";
   name: string | null;
   id: string | null;
   placeholder: string | null;
@@ -92,6 +93,10 @@ function hasValidControlMetadata(value: Record<string, unknown>): boolean {
   if (!isNullableString(value.inputType)) return false;
   if (!isNullableString(value.autocomplete)) return false;
   if (typeof value.required !== "boolean") return false;
+  if (value.groupRequiredSource !== undefined) {
+    if (value.inputType !== "checkbox") return false;
+    if (value.groupRequiredSource !== "label-marker" && value.groupRequiredSource !== "css-marker") return false;
+  }
   const source = value.requiredSource;
   if (source !== undefined) {
     if (source !== null && (typeof source !== "string" || !["native", "aria", "label-marker", "css-marker"].includes(source))) return false;

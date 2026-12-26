@@ -24,6 +24,7 @@ function FieldCard({ field }: FieldCardProps): ReactElement {
         {field.labelSource && <><dt>Label source</dt><dd>{field.labelSource}</dd></>}
         {field.description && <><dt>Description</dt><dd>{field.description}</dd></>}
         {field.groupLabel && <><dt>Group</dt><dd>{field.groupLabel}</dd></>}
+        {field.groupRequiredSource && <><dt>Group required</dt><dd>Yes ({field.groupRequiredSource})</dd></>}
         {field.name && <><dt>Name</dt><dd>{field.name}</dd></>}
         {field.id && <><dt>ID</dt><dd>{field.id}</dd></>}
         {field.placeholder && <><dt>Placeholder</dt><dd>{field.placeholder}</dd></>}

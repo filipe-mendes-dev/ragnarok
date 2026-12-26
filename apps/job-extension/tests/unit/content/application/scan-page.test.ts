@@ -7,6 +7,32 @@ beforeEach(() => {
 });
 
 describe("scanPage", () => {
+  it("keeps a required checkbox question separate from its optional choices", () => {
+    document.body.innerHTML = `
+      <form><div>
+        <label for="languages">Languages *</label><input id="languages" type="hidden">
+        <label><input type="checkbox">English</label>
+        <label><input type="checkbox">German</label>
+      </div></form>
+    `;
+    const group = { groupLabel: "Languages", groupRequiredSource: "label-marker", required: false };
+    expect(scanPage().fields).toMatchObject([{ ...group, label: "English" }, { ...group, label: "German" }]);
+  });
+
+  it("reports a labelled form menu as a field exactly once and keeps Apply as an action", () => {
+    document.body.innerHTML = `
+      <form>
+        <span id="country">Country</span>
+        <button type="button" aria-haspopup="menu" aria-controls="choices"
+          aria-labelledby="country" aria-required="true">Choose</button>
+        <button type="button">Apply</button>
+      </form>
+    `;
+    const scan = scanPage();
+    expect(scan.fields).toMatchObject([{ control: "combobox", label: "Country", required: true }]);
+    expect(scan.actions).toMatchObject([{ label: "Apply" }]);
+  });
+
   it("captures labeled controls without collecting entered values", () => {
     document.body.innerHTML = `
       <form>
