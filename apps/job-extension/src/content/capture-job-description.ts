@@ -8,6 +8,7 @@ const TEXT_BOUNDARY = "p, li, div, section, article, h1, h2, h3, h4, h5, h6, br"
 function isExcludedTextNode(node: Node): boolean {
   if (!(node instanceof HTMLElement)) return false;
   if (node.matches(EXCLUDED_TEXT)) return true;
+  if (node.matches('[role="contentinfo"], body > .main-footer, [role="dialog"][aria-label*="cookie" i]')) return true;
   return !isVisible(node);
 }
 

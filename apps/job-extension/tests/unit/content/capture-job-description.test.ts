@@ -5,6 +5,16 @@ import { JOB_DESCRIPTION } from "../support/job-context-fixtures";
 beforeEach(() => { document.body.replaceChildren(); });
 
 describe("captureJobDescription", () => {
+  it("excludes cookie dialogs and footer regions from body text", () => {
+    document.body.innerHTML = `
+      <p>${JOB_DESCRIPTION}</p>
+      <div role="dialog" aria-label="Cookie settings">Choose cookies</div>
+      <div role="contentinfo">Legal links</div>
+      <div class="main-footer">Company links</div>
+    `;
+    expect(captureJobDescription()).toBe(JOB_DESCRIPTION);
+  });
+
   it("prefers an explicit description and preserves inline words and list order", () => {
     document.body.innerHTML = `<main><h1>Engineer</h1><article data-job-description><h2>Job description</h2><p>${JOB_DESCRIPTION}</p><ul><li>Type<strong>Script</strong> experience</li><li>Database knowledge</li></ul></article><p>Other page text</p></main>`;
     expect(captureJobDescription()).toBe(`Job description\n${JOB_DESCRIPTION}\nTypeScript experience\nDatabase knowledge`);
