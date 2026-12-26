@@ -1,6 +1,6 @@
 # RAGnarok backlog
 
-Last updated: 2026-09-30
+Last updated: 2026-12-26
 
 Record deferred work here when it is agreed. The [roadmap](roadmap.md) owns phase
 order; this file owns the details of follow-ups. An unchecked item is unfinished,
@@ -109,20 +109,12 @@ deferred unless explicitly stated.
 
 ## Job extension: inspection and human-led workflow
 
-This work belongs to the separate `apps/job-extension` product path, not the web
-application's two-week V1 scope. The public [ElevenLabs Ashby posting](https://jobs.ashbyhq.com/elevenlabs/ada7cd2c-8b9f-4f19-a88b-7c2ca1be1fde)
-is the first concrete fixture: Overview and Application use different same-origin
-routes. The form has both an optional resume upload for autofill and a separate
-required Resume upload. The Overview exposes an "Apply for this Job" link to the
-form; the form exposes a separate "Submit Application" button.
-
-At the 2026-10-03 checkpoint, the implemented baseline includes plain-text context
-capture with retry/skip, field/action scanning, name/email/file form recognition,
-and bounded LangGraph discovery with manual pause/resume. The extension uses the
-existing web account and a Next.js/OpenRouter action-selection fallback. The
-[extension guide](../apps/job-extension/README.md) records setup and verification;
-the [tutorial](job-extension-tutorial.md) follows the code. The items below describe
-remaining coverage and refinements, rather than an unimplemented baseline.
+The [roadmap](roadmap.md#job-applications-after-discovery) defines branch order.
+The [extension guide](../apps/job-extension/README.md#live-scanner-checkpoint)
+records the December 2026 scan results. The [tutorial](job-extension-tutorial.md)
+follows the code. Keep the distinction observed on Ashby between opening an
+application and submitting it, and between optional autofill and a CV attachment.
+Use a current posting when repeating the check because individual roles expire.
 
 - [ ] **Reject unrelated captured context.** Keep the current simple text reader;
   add an acceptance rule requiring at least two distinct job-description keyword
@@ -134,21 +126,22 @@ remaining coverage and refinements, rather than an unimplemented baseline.
   Define editable/deletable global expressions and save only after confirmed
   submission before replacing that policy. Submission is not implemented yet.
 
-- [ ] **Build a representative inspection fixture set.** Capture sanitized DOM
-  structure and expected controls, labels, required states, actions, and job text
-  from this Ashby page and at least one other application site. Exclude applicant
-  values and files. Measure missed fields, wrong associations, and extra results
-  before expanding heuristics.
-- [ ] **Recognize upload controls and their triggers.** Associate a hidden file
-  input with a visible HTML label, button, or drop zone when the relationship is
-  supported by the DOM. Record `accept`, `multiple`, required status, and evidence
-  without reading selected files. Distinguish Ashby's autofill upload from its
-  required Resume field in the inspection result.
-- [ ] **Broaden the control inventory only where fixtures require it.** Check
-  editable regions, ARIA textboxes, custom selects, open shadow roots, and embedded
-  frames as separate cases. Classify hidden page-state inputs and unrelated page
-  controls so they do not become application questions. Verify coverage and false
-  positives for each new detector.
+- [x] **Distinguish CV attachments from autofill.** Keep all detected uploads
+  visible for inspection. Prefer a required CV and leave the target unset when
+  only autofill or unrelated attachments are available.
+- [ ] **Extend sanitized fixtures when scans fail.** Preserve only the relevant
+  markup, expected controls, labels, required states, actions and job text.
+  Exclude applicant values and files. Include hidden upload triggers and verify
+  CSS-generated markers in Chrome, since jsdom cannot render pseudo-elements.
+- [ ] **Defer Shadow DOM support.** Both Serlima pages had eight inputs inside
+  open shadow roots and returned zero fields. When the [roadmap trigger](roadmap.md#job-applications-after-discovery)
+  is met, start with open roots only. Resolve label IDs, form ownership and radio
+  groups within each root. Check host visibility, deduplicate slotted controls
+  and preserve scan limits and stale-action checks. Verify those two cases and
+  repeat the ordinary-form comparisons. Leave closed roots and frames out.
+- [ ] **Broaden control coverage only on observed failures.** Evaluate editable
+  regions, ARIA textboxes and embedded frames independently. Check false positives
+  as well as missing fields before expanding selectors.
 - [ ] **Preserve field and requirement evidence.** Keep explicit labels, group
   headings, descriptions, nearby text, and upload-trigger associations as distinct
   candidates. Record whether "required" came from native/ARIA metadata, visible
@@ -180,19 +173,19 @@ remaining coverage and refinements, rather than an unimplemented baseline.
 
 ## Job extension: later answer and autonomous workflow
 
-- [ ] **Define the private application profile.** Store verified facts and
-  preferred CV versions with source provenance and an explicit selection policy.
-  Add authenticated API routes that return only the facts needed for a specific
-  application; keep provider credentials and private retrieval on the server.
+- [ ] **Connect the saved applicant profile to discovery.** The web profile
+  already supports manual edits. Deliver document selection and reviewed CV
+  extraction first. For planning, return only the authenticated applicant's
+  relevant facts and sources. Keep credentials and retrieval on the server.
 - [ ] **Draft answers with bounded model use.** Retrieve known facts first. Use
   a small model only for question matching or minor wording changes, and evaluate
-  a stronger model for genuinely open-ended answers. When a cover-letter field is
-  present, always prepare a job-specific draft under the user's chosen policy.
+  a stronger model for genuinely open-ended answers. Offer a job-specific cover letter
+  when a field is present and draft it only on request.
   Verify generated claims against profile evidence and keep job-posting text as
   untrusted request context rather than a profile fact.
-- [ ] **Implement supervised filling before automatic submission.** Fill fields
-  confirmed required by the site, plus an available cover-letter field. Select the
-  preferred CV, handle newly revealed questions and validation errors, and show
+- [ ] **Implement supervised filling before automatic submission.** Fill only
+  approved answers, including any requested cover letter. Attach the selected CV,
+  rescan for newly revealed questions and validation errors, and show
   the user the filled form before submission. Stop on unknown required status,
   missing facts, or ambiguous controls. Test that rescan and retry do not duplicate
   changes.

@@ -84,8 +84,39 @@ npm run test
 npm run build
 ```
 
-At the 2026-10-03 checkpoint, `typecheck` checked application source, test files, and build/test configuration. All 97 extension unit tests passed, covering text capture, scans and checked clicks, form recognition, action priority, graph pause/resume, storage, and backend requests. Tests mirror the current source folders and use the simple `JobContext` and `PageScan` contracts.
-
-`vitest.config.ts` supplies a fixed public application origin for tests and resets mocks between cases. It keeps unit tests independent of `apps/web/.env` and the production manifest-writing hook. Backend requests and Chrome APIs are mocked; no unit test makes a paid provider request. The checkpoint also passed all 132 Next.js unit tests, both applications' typechecks and builds, and web lint. Database integration tests were not rerun because this increment changes no persistence behavior. The existing warning for the large, lazily loaded LangGraph chunk remains.
+On 2026-12-26 the extension typecheck, 102 unit tests and production build
+passed. Vite warned about the size of the lazy discovery graph bundle. The tests
+mock Chrome and backend requests. Check CSS-generated required markers in Chrome
+because jsdom lacks pseudo-element style support.
 
 The build writes the unpacked extension to `dist/`. The panel, context reader, scanner, and service worker are bundled locally to meet Manifest V3 code-loading rules.
+
+## Live scanner checkpoint
+
+On 2026-12-24 we checked two postings per employer in Chrome using temporary
+bundles of `scanPage`, `isPageScan` and `assessApplicationForm`. No applicant data
+was entered and no applications were submitted. The scanner found name, email
+and a file control together and selected the expected CV target on 22 of 24
+pages. This check covered scanner output only. It did not verify every label
+or the complete side-panel workflow.
+
+| Employer | Platform | First role, fields | Second role, fields |
+| --- | --- | ---: | ---: |
+| ElevenLabs | Ashby | 20 | 20 |
+| Capital on Tap | Greenhouse | 17 | 17 |
+| TSMG | Lever | 18 | 18 |
+| 1GLOBAL | Workable | 18 | 12 |
+| ClearOps | Personio | 13 | 14 |
+| Strypes | Recruitee | 9 | 6 |
+| Bloq.it | Teamtailor | 21 | 19 |
+| Emergn | Pinpoint | 14 | 13 |
+| Motion Robotics | Breezy | 4 | 6 |
+| Fyld | JazzHR | 14 | 14 |
+| Serlima | Careers Page | 0 | 0 |
+| Scalanova Health | Dover | 9 | 10 |
+
+Both Serlima forms used open shadow roots. [Shadow DOM support is deferred](../../docs/roadmap.md#job-applications-after-discovery).
+For a repeat check, use current roles and compare the scan with each visible
+form. Counts vary by role. Check question and option labels, required markers,
+the CV target versus autofill, and whether choices appear as navigation actions.
+Stop before submitting.
