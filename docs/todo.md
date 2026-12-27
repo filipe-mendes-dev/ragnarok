@@ -1,6 +1,6 @@
 # RAGnarok backlog
 
-Last updated: 2026-09-27
+Last updated: 2026-12-26
 
 Record deferred work here when it is agreed. The [roadmap](roadmap.md) owns phase
 order; this file owns the details of follow-ups. An unchecked item is unfinished,
@@ -106,6 +106,96 @@ deferred unless explicitly stated.
 - [ ] **Decide whether durable ingestion history is needed.** Current PostgreSQL
   state and console logs are not an attempt history. RabbitMQ removes acknowledged
   messages; its dashboard is not a completed-job audit trail.
+
+## Job extension: inspection and human-led workflow
+
+The [roadmap](roadmap.md#job-applications-after-discovery) defines branch order.
+The [extension guide](../apps/job-extension/README.md#live-scanner-checkpoint)
+records the December 2026 scan results. The [tutorial](job-extension-tutorial.md)
+follows the code. Keep the distinction observed on Ashby between opening an
+application and submitting it, and between optional autofill and a CV attachment.
+Use a current posting when repeating the check because individual roles expire.
+
+- [ ] **Reject unrelated captured context.** Keep the current simple text reader;
+  add an acceptance rule requiring at least two distinct job-description keyword
+  groups, initially role overview, responsibilities, requirements, and qualifications.
+  Inspect rejected captures before refining the rule. Empty or rejected context
+  should retain the existing retry/skip decision.
+- [ ] **Make learned action expressions manageable.** Current learning saves only
+  an unknown manual choice after the next scan finds a form, scoped to its origin.
+  Define editable/deletable global expressions and save only after confirmed
+  submission before replacing that policy. Submission is not implemented yet.
+
+- [x] **Distinguish CV attachments from autofill.** Keep all detected uploads
+  visible for inspection. Prefer a required CV and leave the target unset when
+  only autofill or unrelated attachments are available.
+- [ ] **Extend sanitized fixtures when scans fail.** Preserve only the relevant
+  markup, expected controls, labels, required states, actions and job text.
+  Exclude applicant values and files. Include hidden upload triggers and verify
+  CSS-generated markers in Chrome, since jsdom cannot render pseudo-elements.
+- [ ] **Defer Shadow DOM support.** Both Serlima pages had eight inputs inside
+  open shadow roots and returned zero fields. When the [roadmap trigger](roadmap.md#job-applications-after-discovery)
+  is met, start with open roots only. Resolve label IDs, form ownership and radio
+  groups within each root. Check host visibility, deduplicate slotted controls
+  and preserve scan limits and stale-action checks. Verify those two cases and
+  repeat the ordinary-form comparisons. Leave closed roots and frames out.
+- [ ] **Broaden control coverage only on observed failures.** Evaluate editable
+  regions, ARIA textboxes and embedded frames independently. Check false positives
+  as well as missing fields before expanding selectors.
+- [ ] **Preserve field and requirement evidence.** Keep explicit labels, group
+  headings, descriptions, nearby text, and upload-trigger associations as distinct
+  candidates. Record whether "required" came from native/ARIA metadata, visible
+  text, or validation feedback. Show uncertain or conflicting matches for review;
+  do not promote nearby text to an explicit label.
+- [ ] **Map navigation and form actions.** Add semantic tabs, links, disclosure
+  controls, and upload triggers to the action inventory. Distinguish opening an
+  application from final submission. Treat `tabindex`, pointer styling, or inline
+  click attributes as weak clues; no DOM scan can enumerate all delegated event
+  handlers. Verify each suggested action against the resulting page state.
+- [ ] **Refine bounded job context when needed.** The baseline already preserves
+  a description string, source URL, and capture time. Structured title, company,
+  location, and headed sections remain future refinements. Exclude
+  navigation, footer, repeated text, and applicant-entered values. Preserve the
+  source URL and capture time so the form step can use the earlier description.
+- [x] **Move the inspector UI to a side panel.** The toolbar icon opens the React
+  panel, which keeps the manual scan and displays the last result while open.
+- [ ] **Verify multi-step panel behavior across sites.** The panel already shows
+  context, graph steps, field evidence, and manual selection. Per-tab session
+  storage retains context; graph checkpoints last only while the panel is open.
+  Check real same-origin route changes, closure/reopening, and lost `activeTab`
+  access before adding durable graph recovery or cross-origin continuation.
+- [ ] **Evaluate model fallback for unresolved labels.** Send a small, sanitized
+  DOM-derived neighborhood for only unresolved fields, batched by page, with stable
+  field IDs. Compare a small text model with a cropped image plus DOM evidence when
+  visual layout matters. Measure token use, latency, false associations, and
+  whether a stronger model improves the same fixtures. Reject unknown field IDs
+  and expose model suggestions as uncertain until reviewed.
+
+## Job extension: later answer and autonomous workflow
+
+- [ ] **Connect the saved applicant profile to discovery.** The web profile
+  already supports manual edits. Deliver document selection and reviewed CV
+  extraction first. For planning, return only the authenticated applicant's
+  relevant facts and sources. Keep credentials and retrieval on the server.
+- [ ] **Draft answers with bounded model use.** Retrieve known facts first. Use
+  a small model only for question matching or minor wording changes, and evaluate
+  a stronger model for genuinely open-ended answers. Offer a job-specific cover letter
+  when a field is present and draft it only on request.
+  Verify generated claims against profile evidence and keep job-posting text as
+  untrusted request context rather than a profile fact.
+- [ ] **Implement supervised filling before automatic submission.** Fill only
+  approved answers, including any requested cover letter. Attach the selected CV,
+  rescan for newly revealed questions and validation errors, and show
+  the user the filled form before submission. Stop on unknown required status,
+  missing facts, or ambiguous controls. Test that rescan and retry do not duplicate
+  changes.
+- [ ] **Evaluate end-to-end autonomous applications.** Once the supervised path
+  passes multi-site fixtures, define a user-approved policy for which jobs may
+  receive automatic CV selection, navigation, filling, and final submission. Use
+  bounded state transitions with post-action checks; distinguish "Apply" from "Submit
+  Application", stop on uncertainty, detect completion, and prevent duplicate
+  submissions. Record an auditable summary of actions, answers, sources, cost, and
+  failures without persisting unnecessary page or applicant data.
 
 ## After V1 learning
 
